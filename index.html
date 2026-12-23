@@ -438,6 +438,34 @@
           </div>
         </div>
 
+        <!-- DENEME SINAVLARI SIRALAMASI -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <h4 class="font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-signature text-indigo-600"></i> Deneme Sınavları Sıralaması
+            </h4>
+            <span id="exam-rank-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">0 deneme</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3 font-bold">Sıra</th>
+                  <th class="py-2.5 px-3 font-bold">Deneme Sınavı / Akademik Yıl</th>
+                  <th class="py-2.5 px-2 text-center font-bold">Tarih</th>
+                  <th class="py-2.5 px-2 text-center font-bold">Öğr.</th>
+                  <th class="py-2.5 px-2 text-center font-bold">TR</th>
+                  <th class="py-2.5 px-2 text-center font-bold">MAT</th>
+                  <th class="py-2.5 px-2 text-center font-bold">FEN</th>
+                  <th class="py-2.5 px-3 text-right font-bold">Ort. Net</th>
+                  <th class="py-2.5 px-3 text-right font-bold text-indigo-700">Ort. Puan</th>
+                </tr>
+              </thead>
+              <tbody id="exam-ranking-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
@@ -792,7 +820,6 @@
 
     // =========================================================
     // SUPABASE BAĞLANTI AYARLARI
-    // Supabase'den kopyaladığınız "Publishable key" değerini aşağıya yapıştırın.
     // =========================================================
     const SUPABASE_URL = 'https://mdvuuefrejqwgyubbdye.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_Koq30kdVVjQg9k0CUQ5WVw_YGPIWOso';
@@ -1365,6 +1392,48 @@
         data: { labels: Object.keys(schoolMap).map(kod => { const o = db.okullar.find(x => x.kurumKodu === kod); return o ? o.ad.substring(0, 18) : kod; }), datasets: [{ label: 'Ortalama Puan', data: Object.values(schoolMap).map(v => (v.sum / v.count).toFixed(2)), backgroundColor: '#10b981', borderRadius: 8 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 100, max: 500 } } }
       });
+
+      const examRankCountEl = document.getElementById('exam-rank-count');
+      const examRankTbody = document.getElementById('exam-ranking-tbody');
+      if (examRankTbody) {
+        const ilId = document.getElementById('ana-il').value;
+        const ilceId = document.getElementById('ana-ilce').value;
+        const okulKodu = document.getElementById('ana-okul').value;
+        const search = document.getElementById('ana-search').value.toLowerCase().trim();
+        const allowedKodlar = new Set(getScopedOkullar().map(o => o.kurumKodu));
+
+        const examGroups = {};
+        db.sonuclar.forEach(r => {
+          if (!allowedKodlar.has(r.kurumKodu)) return;
+          const okul = db.okullar.find(o => o.kurumKodu === r.kurumKodu);
+          if (ilId && (!okul || okul.ilId !== ilId)) return;
+          if (ilceId && (!okul || okul.ilceId !== ilceId)) return;
+          if (okulKodu && r.kurumKodu !== okulKodu) return;
+          if (search && !r.adSoyad.toLowerCase().includes(search) && !String(r.okulNo).includes(search) && !r.kurumKodu.includes(search)) return;
+          if (!examGroups[r.sinavId]) {
+            const sinav = db.sinavlar.find(s => s.id === r.sinavId);
+            const ay = sinav ? db.akademikYillar.find(a => a.id === sinav.akademikYilId) : null;
+            examGroups[r.sinavId] = {
+              ad: sinav ? sinav.ad : r.sinavId,
+              ayAd: ay ? ay.ad : '-',
+              tarih: sinav && sinav.tarih ? sinav.tarih : '-',
+              count: 0, puanSum: 0, netSum: 0, trSum: 0, matSum: 0, fenSum: 0
+            };
+          }
+          const g = examGroups[r.sinavId];
+          g.count++; g.puanSum += r.puan; g.netSum += r.toplamNet;
+          g.trSum += r.dersler.turkce.net; g.matSum += r.dersler.matematik.net; g.fenSum += r.dersler.fen.net;
+        });
+
+        const examRanking = Object.values(examGroups)
+          .map(g => ({ ...g, avgPuan: g.puanSum / g.count, avgNet: g.netSum / g.count, avgTr: g.trSum / g.count, avgMat: g.matSum / g.count, avgFen: g.fenSum / g.count }))
+          .sort((a, b) => b.avgPuan - a.avgPuan);
+
+        if (examRankCountEl) examRankCountEl.textContent = `${examRanking.length} deneme`;
+        examRankTbody.innerHTML = examRanking.length
+          ? examRanking.map((e, i) => `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 font-bold text-slate-500">#${i + 1}</td><td class="py-2.5 px-3"><div class="font-bold text-slate-800">${e.ad}</div><div class="text-[10px] text-purple-600 font-semibold">${e.ayAd}</div></td><td class="py-2.5 px-2 text-center text-slate-500 whitespace-nowrap">${e.tarih}</td><td class="py-2.5 px-2 text-center font-semibold text-slate-600">${e.count}</td><td class="py-2.5 px-2 text-center font-mono">${e.avgTr.toFixed(1)}</td><td class="py-2.5 px-2 text-center font-mono">${e.avgMat.toFixed(1)}</td><td class="py-2.5 px-2 text-center font-mono">${e.avgFen.toFixed(1)}</td><td class="py-2.5 px-3 text-right font-bold text-slate-800">${e.avgNet.toFixed(2)}</td><td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${e.avgPuan.toFixed(2)}</td></tr>`).join('')
+          : `<tr><td colspan="9" class="py-6 text-center text-slate-400">Deneme sınavı verisi bulunamadı.</td></tr>`;
+      }
 
       const districtGroups = {};
       rows.forEach(r => {

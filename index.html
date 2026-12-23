@@ -1100,8 +1100,47 @@
     }
 
     function calculateLGSScore(dersler) {
-      const weighted = dersler.turkce.net * 4 + dersler.matematik.net * 4 + dersler.fen.net * 4 + dersler.inkilap.net + dersler.din.net + dersler.ingilizce.net;
-      return Math.min(500, Math.max(100, Number((100 + (Math.max(0, weighted) / 270) * 400).toFixed(2))));
+      const baseScore = 194.735;
+      const total = baseScore
+        + dersler.turkce.net * 4.3475
+        + dersler.inkilap.net * 1.662
+        + dersler.din.net * 1.8995
+        + dersler.ingilizce.net * 1.5082
+        + dersler.matematik.net * 4.2531
+        + dersler.fen.net * 4.1263;
+      return Math.min(500, Math.max(100, Number(total.toFixed(2))));
+    }
+
+    function buildSampleResult(id, sinavId, okulNo, kurumKodu, sinif, sube, adSoyad, kitapcik, rawAnswers) {
+      const key = DEFAULT_ANSWER_KEYS[kitapcik];
+      const dersler = {
+        turkce: gradeSubject(rawAnswers.turkce, key.turkce),
+        inkilap: gradeSubject(rawAnswers.inkilap, key.inkilap),
+        din: gradeSubject(rawAnswers.din, key.din),
+        ingilizce: gradeSubject(rawAnswers.ingilizce, key.ingilizce),
+        matematik: gradeSubject(rawAnswers.matematik, key.matematik),
+        fen: gradeSubject(rawAnswers.fen, key.fen)
+      };
+      const vals = Object.values(dersler);
+      const toplamD = vals.reduce((a, c) => a + c.d, 0);
+      const toplamY = vals.reduce((a, c) => a + c.y, 0);
+      const toplamB = vals.reduce((a, c) => a + c.b, 0);
+      const toplamNet = Number(vals.reduce((a, c) => a + c.net, 0).toFixed(2));
+      const puan = calculateLGSScore(dersler);
+      return { id, sinavId, okulNo, kurumKodu, sinif, sube, adSoyad, kitapcik, rawAnswers, dersler, toplamD, toplamY, toplamB, toplamNet, puan };
+    }
+    function resetDemoData() {
+      showConfirm('Varsayılan Verilere Sıfırla', 'Tüm veriler silinip varsayılan örnek verilere dönülecektir. Emin misiniz?', () => {
+        localStorage.removeItem(DB_KEY);
+        db = loadDB();
+        populateSinavSelects();
+        populateAnalysisFilters();
+        populateQaFilters();
+        renderAnalysis();
+        renderQuestionAnalysis();
+        renderDataManagement();
+        showToast('Varsayılan örnek veriler yüklendi.', 'info');
+      });
     }
 
     document.getElementById('student-query-form').addEventListener('submit', function(e) {

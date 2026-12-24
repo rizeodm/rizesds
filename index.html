@@ -1673,6 +1673,15 @@
 </html>`);
       printWin.document.close();
     }
+
+    function populateQaFilters() {
+      const selIl = document.getElementById('qa-il');
+      if (!selIl) return;
+      const ilIds = [...new Set(getScopedOkullar().map(o => o.ilId))];
+      selIl.innerHTML = `<option value="">Tüm İller</option>` + db.iller.filter(i => ilIds.includes(i.id)).map(i => `<option value="${i.id}">${i.ad}</option>`).join('');
+      onQaIlChange();
+    }
+
     function onQaIlChange() {
       const selIl = document.getElementById('qa-il');
       const selIlce = document.getElementById('qa-ilce');

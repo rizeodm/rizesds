@@ -283,9 +283,12 @@
                   <th class="py-3 px-4 text-left">Deneme Sınavı</th>
                   <th class="py-3 px-3 text-center">Yıl / Tarih</th>
                   <th class="py-3 px-3 text-center">Öğrenci</th>
-                  <th class="py-3 px-3 text-center">TR Ort</th>
-                  <th class="py-3 px-3 text-center">MAT Ort</th>
-                  <th class="py-3 px-3 text-center">FEN Ort</th>
+                  <th class="py-3 px-2 text-center">TR</th>
+                  <th class="py-3 px-2 text-center">İNK</th>
+                  <th class="py-3 px-2 text-center">DİN</th>
+                  <th class="py-3 px-2 text-center">İNG</th>
+                  <th class="py-3 px-2 text-center">MAT</th>
+                  <th class="py-3 px-2 text-center">FEN</th>
                   <th class="py-3 px-3 text-center">Top. Net</th>
                   <th class="py-3 px-4 text-right">Ort. Puan</th>
                 </tr>
@@ -1046,6 +1049,9 @@
         return {
           sinav: s, ayAd: ay ? ay.ad : '-', count: rows.length,
           tr: rows.reduce((a, r) => a + r.dersler.turkce.net, 0) / rows.length,
+          ink: rows.reduce((a, r) => a + r.dersler.inkilap.net, 0) / rows.length,
+          din: rows.reduce((a, r) => a + r.dersler.din.net, 0) / rows.length,
+          ing: rows.reduce((a, r) => a + r.dersler.ingilizce.net, 0) / rows.length,
           mat: rows.reduce((a, r) => a + r.dersler.matematik.net, 0) / rows.length,
           fen: rows.reduce((a, r) => a + r.dersler.fen.net, 0) / rows.length,
           net: rows.reduce((a, r) => a + r.toplamNet, 0) / rows.length,
@@ -1059,12 +1065,15 @@
           <td class="py-2.5 px-4 font-bold text-slate-900">${x.sinav.ad} ${x.sinav.id === sinavId ? '<span class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-brand-100 text-brand-700">Seçili</span>' : ''}</td>
           <td class="py-2.5 px-3 text-center text-xs text-slate-500">${x.ayAd} · ${x.sinav.tarih || '-'}</td>
           <td class="py-2.5 px-3 text-center font-semibold">${x.count}</td>
-          <td class="py-2.5 px-3 text-center">${x.tr.toFixed(1)}</td>
-          <td class="py-2.5 px-3 text-center">${x.mat.toFixed(1)}</td>
-          <td class="py-2.5 px-3 text-center">${x.fen.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.tr.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.ink.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.din.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.ing.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.mat.toFixed(1)}</td>
+          <td class="py-2.5 px-2 text-center">${x.fen.toFixed(1)}</td>
           <td class="py-2.5 px-3 text-center font-bold">${x.net.toFixed(2)}</td>
           <td class="py-2.5 px-4 text-right font-extrabold text-brand-700">${x.puan.toFixed(2)}</td>
-        </tr>`).join('') || `<tr><td colspan="9" class="py-4 text-center text-slate-400">Kayıt bulunamadı.</td></tr>`;
+        </tr>`).join('') || `<tr><td colspan="12" class="py-4 text-center text-slate-400">Kayıt bulunamadı.</td></tr>`;
 
       // District Rankings
       const ilceMap = {};
@@ -1160,6 +1169,9 @@
             <td class="label">${h.sinavAd} ${isCurr ? '<span class="badge">Bu Sınav</span>' : ''}</td>
             <td>${h.tarih || '-'}</td>
             <td>${h.dersler.turkce.net.toFixed(1)}</td>
+            <td>${h.dersler.inkilap.net.toFixed(1)}</td>
+            <td>${h.dersler.din.net.toFixed(1)}</td>
+            <td>${h.dersler.ingilizce.net.toFixed(1)}</td>
             <td>${h.dersler.matematik.net.toFixed(1)}</td>
             <td>${h.dersler.fen.net.toFixed(1)}</td>
             <td><strong>${h.toplamNet.toFixed(2)}</strong></td>
@@ -1203,7 +1215,7 @@
 
             <div class="section-title">Tüm Deneme Sınavı Geçmişi (Eski ve Yeni Sonuçlar)</div>
             <table>
-              <thead><tr><th class="label">Deneme</th><th>Tarih</th><th>TR</th><th>MAT</th><th>FEN</th><th>Net</th><th>Puan</th><th>Fark</th></tr></thead>
+              <thead><tr><th class="label">Deneme</th><th>Tarih</th><th>TR</th><th>İNK</th><th>DİN</th><th>İNG</th><th>MAT</th><th>FEN</th><th>Net</th><th>Puan</th><th>Fark</th></tr></thead>
               <tbody>${historyRows}</tbody>
             </table>
 
